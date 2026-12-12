@@ -2,6 +2,8 @@
 
 #[path = "delivery/antigravity.rs"]
 mod antigravity;
+#[path = "delivery/codex.rs"]
+mod codex;
 pub(crate) mod grok;
 
 use std::io::Write;
@@ -1972,6 +1974,11 @@ pub fn run_delivery_loop(
                         );
                     }
 
+                    // Report a dead turn even when no message is waiting.
+                    if config.tool == "codex" {
+                        codex::recover_ended_turn(db, &current_name);
+                    }
+
                     // Check for pending messages
                     let has_pending = db.has_pending(&current_name);
                     if has_pending {
@@ -2008,6 +2015,10 @@ pub fn run_delivery_loop(
                         delivery_state = State::Idle;
                         attempt = 0;
                         continue;
+                    }
+
+                    if config.tool == "codex" {
+                        codex::recover_ended_turn(db, &current_name);
                     }
 
                     // Evaluate gate
@@ -2125,8 +2136,8 @@ pub fn run_delivery_loop(
                             let screen = state.screen.read().unwrap();
                             screen.approval
                         };
-                        // Codex Stop/Interrupt hooks own idle status; quiet
-                        // terminal output can still mean active work.
+                        // Codex Stop/Interrupt hooks and its rollout own idle status;
+                        // quiet terminal output can still mean active work.
                         if config.tool != "codex" && !approval_showing && gate.reason == "not_idle"
                         {
                             // Stability-based recovery: if status stuck "active" but output stable 10s,

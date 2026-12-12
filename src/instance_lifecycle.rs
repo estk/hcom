@@ -600,6 +600,8 @@ pub fn get_status_description(status: &str, context: &str) -> String {
                 format!("listening: {}", reason.replace('-', " "))
             } else if context == "suspended" {
                 "listening: suspended".to_string()
+            } else if let Some(reason) = context.strip_prefix("failure:") {
+                format!("listening: last turn failed ({reason})")
             } else {
                 "listening".to_string()
             }
